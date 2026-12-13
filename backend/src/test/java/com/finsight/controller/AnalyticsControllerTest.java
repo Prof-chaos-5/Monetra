@@ -11,17 +11,20 @@ import com.finsight.dto.CategoryBreakdownItem;
 import com.finsight.dto.MonthlyTrendItem;
 import com.finsight.entity.TransactionType;
 import com.finsight.exception.BadRequestException;
+import com.finsight.security.JwtService;
 import com.finsight.service.AnalyticsService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(AnalyticsController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class AnalyticsControllerTest {
 
     @Autowired
@@ -29,6 +32,9 @@ class AnalyticsControllerTest {
 
     @MockitoBean
     private AnalyticsService analyticsService;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void summaryReturnsAggregatedMetrics() throws Exception {

@@ -14,6 +14,8 @@ import com.finsight.repository.CategoryAggregate;
 import com.finsight.repository.CategoryRepository;
 import com.finsight.repository.SavingsGoalRepository;
 import com.finsight.repository.TransactionRepository;
+import com.finsight.repository.UserRepository;
+import com.finsight.security.CurrentUser;
 import com.finsight.service.BudgetPlanCandidate.AllocationCandidate;
 import com.finsight.service.BudgetPromptContext.CategoryInput;
 import com.finsight.service.BudgetPromptContext.SavingsGoalInput;
@@ -45,6 +47,8 @@ public class BudgetService {
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
     private final SavingsGoalRepository savingsGoalRepository;
+    private final UserRepository userRepository;
+    private final CurrentUser currentUser;
     private final DeterministicBudgetPlanner deterministicPlanner;
     private final BudgetValidator budgetValidator;
     private final AiClient aiClient;
@@ -54,6 +58,8 @@ public class BudgetService {
             CategoryRepository categoryRepository,
             TransactionRepository transactionRepository,
             SavingsGoalRepository savingsGoalRepository,
+            UserRepository userRepository,
+            CurrentUser currentUser,
             DeterministicBudgetPlanner deterministicPlanner,
             BudgetValidator budgetValidator,
             AiClient aiClient) {
@@ -61,6 +67,8 @@ public class BudgetService {
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
         this.savingsGoalRepository = savingsGoalRepository;
+        this.userRepository = userRepository;
+        this.currentUser = currentUser;
         this.deterministicPlanner = deterministicPlanner;
         this.budgetValidator = budgetValidator;
         this.aiClient = aiClient;
@@ -68,6 +76,7 @@ public class BudgetService {
 
     @Transactional
     public BudgetResponse generate(GenerateBudgetRequest request) {
+        Long userId = currentUser.getUserId();
         BigDecimal totalIncome = MoneyUtils.normalize(request.totalIncome());
         BigDecimal minSavings = request.minimumSavingsTarget() == null
                 ? MoneyUtils.ZERO
@@ -77,7 +86,7 @@ public class BudgetService {
             throw new BadRequestException("Minimum savings target cannot exceed total income");
         }
 
-        List<Category> allCategories = categoryRepository.findAll();
+        List<Category> allCategories = categoryRepository.findByUserIdOrderByNameAsc(userId);
         Map<Long, Category> categoriesById = allCategories.stream()
                 .collect(Collectors.toMap(Category::getId, Function.identity()));
         List<Category> expenseCategories = allCategories.stream()
@@ -85,14 +94,14 @@ public class BudgetService {
                 .sorted(Comparator.comparing(Category::getName))
                 .toList();
 
-        Map<Long, BigDecimal> historicalExpenses = loadHistoricalExpenseTotals();
+        Map<Long, BigDecimal> historicalExpenses = loadHistoricalExpenseTotals(userId);
 
         BudgetPlanCandidate candidate = null;
         BudgetSource source = BudgetSource.FALLBACK;
 
         if (request.consentForAi() && !expenseCategories.isEmpty()) {
             BudgetPromptContext context = buildPromptContext(
-                    request, totalIncome, minSavings, expenseCategories, historicalExpenses);
+                    userId, request, totalIncome, minSavings, expenseCategories, historicalExpenses);
             candidate = tryAiWithRetry(context, totalIncome, minSavings, categoriesById);
             if (candidate != null) {
                 source = BudgetSource.AI;
@@ -117,6 +126,7 @@ public class BudgetService {
                 totalIncome,
                 MoneyUtils.normalize(candidate.savingsTarget()),
                 source);
+        budget.setUser(userRepository.getReferenceById(userId));
 
         for (AllocationCandidate allocation : candidate.allocations()) {
             Category category = categoriesById.get(allocation.categoryId());
@@ -129,7 +139,7 @@ public class BudgetService {
 
     @Transactional(readOnly = true)
     public List<BudgetResponse> listAll() {
-        return budgetRepository.findAllByOrderByCreatedAtDesc().stream()
+        return budgetRepository.findAllByUserIdOrderByCreatedAtDesc(currentUser.getUserId()).stream()
                 .map(BudgetResponse::from)
                 .toList();
     }
@@ -156,6 +166,7 @@ public class BudgetService {
     }
 
     private BudgetPromptContext buildPromptContext(
+            Long userId,
             GenerateBudgetRequest request,
             BigDecimal totalIncome,
             BigDecimal minSavings,
@@ -167,7 +178,7 @@ public class BudgetService {
                         c.getName(),
                         historicalExpenses.getOrDefault(c.getId(), MoneyUtils.ZERO)))
                 .toList();
-        List<SavingsGoalInput> goalInputs = savingsGoalRepository.findAll().stream()
+        List<SavingsGoalInput> goalInputs = savingsGoalRepository.findAllByUserIdOrderByTargetDateAsc(userId).stream()
                 .map(g -> new SavingsGoalInput(
                         g.getName(),
                         MoneyUtils.normalize(g.getTargetAmount()),
@@ -177,9 +188,9 @@ public class BudgetService {
                 request.period(), totalIncome, minSavings, categoryInputs, goalInputs);
     }
 
-    private Map<Long, BigDecimal> loadHistoricalExpenseTotals() {
+    private Map<Long, BigDecimal> loadHistoricalExpenseTotals(Long userId) {
         Map<Long, BigDecimal> totals = new HashMap<>();
-        for (CategoryAggregate agg : transactionRepository.aggregateByCategory(MIN_DATE, MAX_DATE)) {
+        for (CategoryAggregate agg : transactionRepository.aggregateByCategory(userId, MIN_DATE, MAX_DATE)) {
             if (agg.type() == TransactionType.EXPENSE && agg.totalAmount() != null) {
                 totals.put(agg.categoryId(), MoneyUtils.normalize(agg.totalAmount()));
             }

@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import org.springframework.data.jpa.domain.Specification;
 
 /**
- * JPA Specifications for dynamic transaction filtering.
+ * JPA Specifications for dynamic, user-scoped transaction filtering.
  */
 public final class TransactionSpecifications {
 
@@ -15,18 +15,25 @@ public final class TransactionSpecifications {
     }
 
     public static Specification<Transaction> filterBy(
+            Long userId,
             TransactionType type,
             Long categoryId,
             LocalDate startDate,
             LocalDate endDate,
             BigDecimal minAmount,
             BigDecimal maxAmount) {
-        return Specification.where(hasType(type))
+        return Specification.where(hasUserId(userId))
+                .and(hasType(type))
                 .and(hasCategoryId(categoryId))
                 .and(dateFrom(startDate))
                 .and(dateTo(endDate))
                 .and(amountMin(minAmount))
                 .and(amountMax(maxAmount));
+    }
+
+    private static Specification<Transaction> hasUserId(Long userId) {
+        return (root, query, cb) ->
+                userId == null ? null : cb.equal(root.get("user").get("id"), userId);
     }
 
     private static Specification<Transaction> hasType(TransactionType type) {

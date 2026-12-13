@@ -13,16 +13,19 @@ import com.finsight.dto.CategoryResponse;
 import com.finsight.entity.TransactionType;
 import com.finsight.exception.ResourceConflictException;
 import com.finsight.exception.ResourceNotFoundException;
+import com.finsight.security.JwtService;
 import com.finsight.service.CategoryService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(CategoryController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class CategoryControllerTest {
 
     @Autowired
@@ -30,6 +33,9 @@ class CategoryControllerTest {
 
     @MockitoBean
     private CategoryService categoryService;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void listReturnsCategories() throws Exception {

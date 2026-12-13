@@ -9,6 +9,7 @@ import com.finsight.exception.BadRequestException;
 import com.finsight.repository.CategoryAggregate;
 import com.finsight.repository.MonthlyAggregate;
 import com.finsight.repository.TransactionRepository;
+import com.finsight.security.CurrentUser;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -29,9 +30,11 @@ public class AnalyticsService {
     private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
 
     private final TransactionRepository transactionRepository;
+    private final CurrentUser currentUser;
 
-    public AnalyticsService(TransactionRepository transactionRepository) {
+    public AnalyticsService(TransactionRepository transactionRepository, CurrentUser currentUser) {
         this.transactionRepository = transactionRepository;
+        this.currentUser = currentUser;
     }
 
     @Transactional(readOnly = true)
@@ -40,8 +43,8 @@ public class AnalyticsService {
         LocalDate effectiveStart = startDate != null ? startDate : MIN_DATE;
         LocalDate effectiveEnd = endDate != null ? endDate : MAX_DATE;
 
-        List<CategoryAggregate> aggregates =
-                transactionRepository.aggregateByCategory(effectiveStart, effectiveEnd);
+        List<CategoryAggregate> aggregates = transactionRepository.aggregateByCategory(
+                currentUser.getUserId(), effectiveStart, effectiveEnd);
 
         BigDecimal totalIncome = MoneyUtils.ZERO;
         BigDecimal totalExpenditure = MoneyUtils.ZERO;
@@ -89,8 +92,8 @@ public class AnalyticsService {
         LocalDate effectiveStart = startDate != null ? startDate : MIN_DATE;
         LocalDate effectiveEnd = endDate != null ? endDate : MAX_DATE;
 
-        List<MonthlyAggregate> aggregates =
-                transactionRepository.aggregateByMonth(effectiveStart, effectiveEnd);
+        List<MonthlyAggregate> aggregates = transactionRepository.aggregateByMonth(
+                currentUser.getUserId(), effectiveStart, effectiveEnd);
 
         Map<YearMonth, BigDecimal[]> byMonth = new LinkedHashMap<>();
         for (MonthlyAggregate agg : aggregates) {

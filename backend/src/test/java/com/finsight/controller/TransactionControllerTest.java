@@ -16,18 +16,21 @@ import com.finsight.dto.TransactionResponse;
 import com.finsight.entity.TransactionType;
 import com.finsight.exception.BadRequestException;
 import com.finsight.exception.ResourceNotFoundException;
+import com.finsight.security.JwtService;
 import com.finsight.service.TransactionService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(TransactionController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class TransactionControllerTest {
 
     @Autowired
@@ -35,6 +38,9 @@ class TransactionControllerTest {
 
     @MockitoBean
     private TransactionService transactionService;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void listReturnsPagedTransactions() throws Exception {

@@ -12,6 +12,7 @@ import com.finsight.dto.BudgetResponse;
 import com.finsight.entity.BudgetPeriod;
 import com.finsight.entity.BudgetSource;
 import com.finsight.exception.BadRequestException;
+import com.finsight.security.JwtService;
 import com.finsight.service.BudgetService;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -19,12 +20,14 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(BudgetController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class BudgetControllerTest {
 
     @Autowired
@@ -32,6 +35,9 @@ class BudgetControllerTest {
 
     @MockitoBean
     private BudgetService budgetService;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void generateReturns201WhenValid() throws Exception {

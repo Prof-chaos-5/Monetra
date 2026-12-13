@@ -12,13 +12,17 @@ import com.finsight.dto.TransactionResponse;
 import com.finsight.entity.Category;
 import com.finsight.entity.Transaction;
 import com.finsight.entity.TransactionType;
+import com.finsight.entity.User;
 import com.finsight.exception.BadRequestException;
 import com.finsight.exception.ResourceNotFoundException;
 import com.finsight.repository.CategoryRepository;
 import com.finsight.repository.TransactionRepository;
+import com.finsight.repository.UserRepository;
+import com.finsight.security.CurrentUser;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -35,13 +39,25 @@ class TransactionServiceTest {
     @Mock
     private CategoryRepository categoryRepository;
 
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private CurrentUser currentUser;
+
     @InjectMocks
     private TransactionService transactionService;
+
+    @BeforeEach
+    void setUpUser() {
+        when(currentUser.getUserId()).thenReturn(1L);
+    }
 
     @Test
     void createNormalizesAmountAndSavesTransaction() {
         Category groceries = category(1L, "Groceries", TransactionType.EXPENSE);
-        when(categoryRepository.findById(1L)).thenReturn(Optional.of(groceries));
+        when(categoryRepository.findByIdAndUserId(1L, 1L)).thenReturn(Optional.of(groceries));
+        when(userRepository.getReferenceById(1L)).thenReturn(new User("u@example.com", "hash"));
         when(transactionRepository.save(any(Transaction.class)))
                 .thenAnswer(invocation -> {
                     Transaction tx = invocation.getArgument(0);
@@ -71,7 +87,7 @@ class TransactionServiceTest {
     @Test
     void createThrowsBadRequestWhenCategoryTypeMismatches() {
         Category salary = category(2L, "Salary", TransactionType.INCOME);
-        when(categoryRepository.findById(2L)).thenReturn(Optional.of(salary));
+        when(categoryRepository.findByIdAndUserId(2L, 1L)).thenReturn(Optional.of(salary));
 
         TransactionRequest request = new TransactionRequest(
                 TransactionType.EXPENSE,
@@ -90,7 +106,7 @@ class TransactionServiceTest {
 
     @Test
     void createThrowsNotFoundWhenCategoryMissing() {
-        when(categoryRepository.findById(999L)).thenReturn(Optional.empty());
+        when(categoryRepository.findByIdAndUserId(999L, 1L)).thenReturn(Optional.empty());
 
         TransactionRequest request = new TransactionRequest(
                 TransactionType.EXPENSE,
@@ -119,8 +135,8 @@ class TransactionServiceTest {
                 false);
         ReflectionTestUtils.setField(existing, "id", 10L);
 
-        when(transactionRepository.findWithCategoryById(10L)).thenReturn(Optional.of(existing));
-        when(categoryRepository.findById(2L)).thenReturn(Optional.of(newCat));
+        when(transactionRepository.findWithCategoryByIdAndUserId(10L, 1L)).thenReturn(Optional.of(existing));
+        when(categoryRepository.findByIdAndUserId(2L, 1L)).thenReturn(Optional.of(newCat));
         when(transactionRepository.save(existing)).thenReturn(existing);
 
         TransactionRequest update = new TransactionRequest(
@@ -143,7 +159,7 @@ class TransactionServiceTest {
 
     @Test
     void getByIdThrowsNotFoundWhenMissing() {
-        when(transactionRepository.findWithCategoryById(77L)).thenReturn(Optional.empty());
+        when(transactionRepository.findWithCategoryByIdAndUserId(77L, 1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> transactionService.getById(77L))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -151,7 +167,7 @@ class TransactionServiceTest {
 
     @Test
     void deleteThrowsNotFoundWhenMissing() {
-        when(transactionRepository.existsById(88L)).thenReturn(false);
+        when(transactionRepository.existsByIdAndUserId(88L, 1L)).thenReturn(false);
 
         assertThatThrownBy(() -> transactionService.delete(88L))
                 .isInstanceOf(ResourceNotFoundException.class);

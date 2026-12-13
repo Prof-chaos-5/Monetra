@@ -11,9 +11,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
  */
 public interface CategoryRepository extends JpaRepository<Category, Long> {
 
-    Optional<Category> findByNameIgnoreCase(String name);
+    List<Category> findByUserIdOrderByNameAsc(Long userId);
 
-    boolean existsByNameIgnoreCase(String name);
+    Optional<Category> findByIdAndUserId(Long id, Long userId);
 
-    List<Category> findByTypeOrderByNameAsc(TransactionType type);
+    boolean existsByUserIdAndNameIgnoreCase(Long userId, String name);
+
+    List<Category> findByUserIdAndTypeOrderByNameAsc(Long userId, TransactionType type);
 }

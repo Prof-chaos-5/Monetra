@@ -10,6 +10,7 @@ import com.finsight.entity.Category;
 import com.finsight.entity.Transaction;
 import com.finsight.entity.TransactionType;
 import com.finsight.repository.TransactionRepository;
+import com.finsight.security.CurrentUser;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -28,13 +29,17 @@ class AnomalyServiceTest {
     @Mock
     private TransactionRepository transactionRepository;
 
+    @Mock
+    private CurrentUser currentUser;
+
     private AnomalyService anomalyService;
 
     @BeforeEach
     void setUp() {
         FinSightProperties properties = new FinSightProperties();
         properties.getAnalytics().setAnomalyMultiplier(new BigDecimal("2.00"));
-        anomalyService = new AnomalyService(transactionRepository, properties);
+        anomalyService = new AnomalyService(transactionRepository, properties, currentUser);
+        when(currentUser.getUserId()).thenReturn(1L);
     }
 
     @Test

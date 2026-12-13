@@ -7,6 +7,7 @@ import com.finsight.entity.Transaction;
 import com.finsight.entity.TransactionType;
 import com.finsight.repository.TransactionRepository;
 import com.finsight.repository.TransactionSpecifications;
+import com.finsight.security.CurrentUser;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -29,10 +30,15 @@ public class AnomalyService {
 
     private final TransactionRepository transactionRepository;
     private final FinSightProperties properties;
+    private final CurrentUser currentUser;
 
-    public AnomalyService(TransactionRepository transactionRepository, FinSightProperties properties) {
+    public AnomalyService(
+            TransactionRepository transactionRepository,
+            FinSightProperties properties,
+            CurrentUser currentUser) {
         this.transactionRepository = transactionRepository;
         this.properties = properties;
+        this.currentUser = currentUser;
     }
 
     /**
@@ -42,7 +48,8 @@ public class AnomalyService {
     @Transactional(readOnly = true)
     public List<AnomalyItem> detectAnomalies(LocalDate startDate, LocalDate endDate) {
         List<Transaction> allExpenses = transactionRepository.findAll(
-                TransactionSpecifications.filterBy(TransactionType.EXPENSE, null, null, null, null, null),
+                TransactionSpecifications.filterBy(
+                        currentUser.getUserId(), TransactionType.EXPENSE, null, null, null, null, null),
                 Sort.by(Sort.Direction.DESC, "date"));
 
         if (allExpenses.isEmpty()) {

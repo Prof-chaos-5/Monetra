@@ -19,10 +19,12 @@ import org.springframework.data.repository.query.Param;
 public interface TransactionRepository
         extends JpaRepository<Transaction, Long>, JpaSpecificationExecutor<Transaction> {
 
-    boolean existsByCategoryId(Long categoryId);
+    boolean existsByCategoryIdAndUserId(Long categoryId, Long userId);
+
+    boolean existsByIdAndUserId(Long id, Long userId);
 
     @EntityGraph(attributePaths = "category")
-    Optional<Transaction> findWithCategoryById(Long id);
+    Optional<Transaction> findWithCategoryByIdAndUserId(Long id, Long userId);
 
     @Override
     @EntityGraph(attributePaths = "category")
@@ -33,11 +35,12 @@ public interface TransactionRepository
                 t.category.id, t.category.name, t.type, COALESCE(SUM(t.amount), 0)
             )
             FROM Transaction t
-            WHERE t.date >= :startDate AND t.date <= :endDate
+            WHERE t.user.id = :userId AND t.date >= :startDate AND t.date <= :endDate
             GROUP BY t.category.id, t.category.name, t.type
             ORDER BY SUM(t.amount) DESC, t.category.name ASC
             """)
     List<CategoryAggregate> aggregateByCategory(
+            @Param("userId") Long userId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
 
@@ -46,11 +49,12 @@ public interface TransactionRepository
                 YEAR(t.date), MONTH(t.date), t.type, COALESCE(SUM(t.amount), 0)
             )
             FROM Transaction t
-            WHERE t.date >= :startDate AND t.date <= :endDate
+            WHERE t.user.id = :userId AND t.date >= :startDate AND t.date <= :endDate
             GROUP BY YEAR(t.date), MONTH(t.date), t.type
             ORDER BY YEAR(t.date) ASC, MONTH(t.date) ASC
             """)
     List<MonthlyAggregate> aggregateByMonth(
+            @Param("userId") Long userId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
 }

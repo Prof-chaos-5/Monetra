@@ -12,9 +12,11 @@ import com.finsight.exception.BadRequestException;
 import com.finsight.repository.CategoryAggregate;
 import com.finsight.repository.MonthlyAggregate;
 import com.finsight.repository.TransactionRepository;
+import com.finsight.security.CurrentUser;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,12 +29,16 @@ class AnalyticsServiceTest {
     @Mock
     private TransactionRepository transactionRepository;
 
+    @Mock
+    private CurrentUser currentUser;
+
     @InjectMocks
     private AnalyticsService analyticsService;
 
     @Test
     void getSummaryComputesTotalsSavingsRateAndBreakdown() {
-        when(transactionRepository.aggregateByCategory(any(), any()))
+        when(currentUser.getUserId()).thenReturn(1L);
+        when(transactionRepository.aggregateByCategory(any(), any(), any()))
                 .thenReturn(List.of(
                         new CategoryAggregate(1L, "Salary", TransactionType.INCOME, new BigDecimal("5000.00")),
                         new CategoryAggregate(2L, "Rent", TransactionType.EXPENSE, new BigDecimal("1500.00")),
@@ -54,7 +60,8 @@ class AnalyticsServiceTest {
 
     @Test
     void getSummaryHandlesZeroIncomeWithoutDivisionByZero() {
-        when(transactionRepository.aggregateByCategory(any(), any()))
+        when(currentUser.getUserId()).thenReturn(1L);
+        when(transactionRepository.aggregateByCategory(any(), any(), any()))
                 .thenReturn(List.of(
                         new CategoryAggregate(2L, "Rent", TransactionType.EXPENSE, new BigDecimal("1200.00"))));
 
@@ -75,7 +82,8 @@ class AnalyticsServiceTest {
 
     @Test
     void getTrendsGroupsByMonthChronologically() {
-        when(transactionRepository.aggregateByMonth(any(), any()))
+        when(currentUser.getUserId()).thenReturn(1L);
+        when(transactionRepository.aggregateByMonth(any(), any(), any()))
                 .thenReturn(List.of(
                         new MonthlyAggregate(2026, 2, TransactionType.INCOME, new BigDecimal("4000.00")),
                         new MonthlyAggregate(2026, 2, TransactionType.EXPENSE, new BigDecimal("1500.00")),

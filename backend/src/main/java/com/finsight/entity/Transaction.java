@@ -48,6 +48,10 @@ public class Transaction {
     @Column(name = "is_fixed", nullable = false)
     private boolean fixed;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
     protected Transaction() {
     }
 
@@ -126,5 +130,13 @@ public class Transaction {
 
     public void setFixed(boolean fixed) {
         this.fixed = fixed;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 }

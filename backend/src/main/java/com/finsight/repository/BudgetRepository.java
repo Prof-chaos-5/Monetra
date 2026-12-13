@@ -11,5 +11,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface BudgetRepository extends JpaRepository<Budget, Long> {
 
     @EntityGraph(attributePaths = {"allocations", "allocations.category"})
-    List<Budget> findAllByOrderByCreatedAtDesc();
+    List<Budget> findAllByUserIdOrderByCreatedAtDesc(Long userId);
 }

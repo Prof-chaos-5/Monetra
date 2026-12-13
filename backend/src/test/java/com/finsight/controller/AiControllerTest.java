@@ -9,16 +9,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.finsight.dto.InsightsResponse;
 import com.finsight.entity.BudgetSource;
 import com.finsight.exception.BadRequestException;
+import com.finsight.security.JwtService;
 import com.finsight.service.InsightsService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(AiController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class AiControllerTest {
 
     @Autowired
@@ -26,6 +29,9 @@ class AiControllerTest {
 
     @MockitoBean
     private InsightsService insightsService;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void insightsReturns400WhenConsentMissingOrFalse() throws Exception {
