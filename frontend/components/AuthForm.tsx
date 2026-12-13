@@ -34,8 +34,15 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
 
   return (
     <div className="mx-auto mt-16 max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold text-slate-900">FinSight</h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <div className="flex items-center gap-3">
+        <img
+          src="/logo.png"
+          alt="Monetra logo"
+          className="h-9 w-9 rounded-lg bg-black object-contain p-1"
+        />
+        <h1 className="text-2xl font-semibold text-slate-900">Monetra</h1>
+      </div>
+      <p className="mt-2 text-sm text-slate-600">
         {mode === "login" ? "Sign in to manage your finances" : "Create an account"}
       </p>
 

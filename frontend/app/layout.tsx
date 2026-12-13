@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FinSight — Personal Finance & Budgeting",
+  title: "Monetra — Personal Finance & Budgeting",
   description: "Deterministic personal finance manager with guarded AI budgeting",
 };
 

@@ -83,9 +83,16 @@ export default function HomePage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">FinSight</h1>
-          <p className="text-sm text-slate-600">Signed in as {userEmail}</p>
+        <div className="flex items-center gap-3">
+          <img
+            src="/logo.png"
+            alt="Monetra logo"
+            className="h-10 w-10 rounded-lg bg-black object-contain p-1"
+          />
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900">Monetra</h1>
+            <p className="text-sm text-slate-600">Signed in as {userEmail}</p>
+          </div>
         </div>
         <button
           type="button"
