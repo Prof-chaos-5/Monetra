@@ -29,6 +29,9 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-finsight}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-finsight_dev_password}
       SERVER_PORT: ${SERVER_PORT:-8080}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      JWT_SECRET: ${JWT_SECRET:-change_this_to_a_256_bit_secret_key_for_production_dev_only_123456}
     ports:
       - "${SERVER_PORT:-8080}:8080"
 
