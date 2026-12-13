@@ -11,7 +11,9 @@ import com.finsight.dto.RegisterRequest;
 import com.finsight.dto.TransactionRequest;
 import com.finsight.dto.TransactionResponse;
 import com.finsight.entity.TransactionType;
+import com.finsight.repository.BudgetRepository;
 import com.finsight.repository.CategoryRepository;
+import com.finsight.repository.SavingsGoalRepository;
 import com.finsight.repository.TransactionRepository;
 import com.finsight.repository.UserRepository;
 import java.math.BigDecimal;
@@ -45,6 +47,12 @@ class AnalyticsIntegrationTest {
     private TestRestTemplate restTemplate;
 
     @Autowired
+    private BudgetRepository budgetRepository;
+
+    @Autowired
+    private SavingsGoalRepository savingsGoalRepository;
+
+    @Autowired
     private TransactionRepository transactionRepository;
 
     @Autowired
@@ -57,7 +65,9 @@ class AnalyticsIntegrationTest {
 
     @BeforeEach
     void cleanDatabaseAndRegisterUser() {
+        budgetRepository.deleteAll();
         transactionRepository.deleteAll();
+        savingsGoalRepository.deleteAll();
         categoryRepository.deleteAll();
         userRepository.deleteAll();
 

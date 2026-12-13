@@ -5,6 +5,7 @@ import type {
   Budget,
   Category,
   GenerateBudgetRequest,
+  InsightsResponse,
   PagedResponse,
   Transaction,
   TransactionRequest,
@@ -127,6 +128,13 @@ export const api = {
     return request<Budget>("/api/budgets/generate", {
       method: "POST",
       body: JSON.stringify(payload),
+    });
+  },
+
+  generateInsights(consent: boolean): Promise<InsightsResponse> {
+    return request<InsightsResponse>("/api/ai/insights", {
+      method: "POST",
+      body: JSON.stringify({ consent }),
     });
   },
 };

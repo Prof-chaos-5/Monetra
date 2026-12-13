@@ -90,6 +90,24 @@ export interface GenerateBudgetRequest {
   consentForAi: boolean;
 }
 
+export interface AnomalyItem {
+  transactionId: number;
+  categoryId: number;
+  categoryName: string;
+  date: string;
+  amount: number;
+  categoryMonthlyAverage: number;
+  ratioToAverage: number;
+}
+
+export interface InsightsResponse {
+  source: BudgetSource;
+  summary: string;
+  recommendations: string[];
+  anomalyExplanations: string[];
+  anomalies: AnomalyItem[];
+}
+
 export interface ApiErrorBody {
   timestamp: string;
   status: number;

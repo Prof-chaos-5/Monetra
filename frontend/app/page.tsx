@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AuthForm } from "@/components/AuthForm";
 import { BudgetGenerator } from "@/components/BudgetGenerator";
 import { CategoryChart } from "@/components/CategoryChart";
+import { InsightsPanel } from "@/components/InsightsPanel";
 import { SummaryCards } from "@/components/SummaryCards";
 import { TransactionSection } from "@/components/TransactionSection";
 import { api, clearAuth, getStoredAuth } from "@/lib/api";
@@ -120,6 +121,7 @@ export default function HomePage() {
         onRefresh={loadDashboard}
       />
       <BudgetGenerator budgets={budgets} onRefresh={loadDashboard} />
+      <InsightsPanel />
     </main>
   );
 }
