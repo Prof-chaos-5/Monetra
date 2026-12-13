@@ -64,6 +64,13 @@ export interface AnalyticsSummary {
   categoryBreakdown: CategoryBreakdownItem[];
 }
 
+export interface MonthlyTrendItem {
+  month: string;
+  totalIncome: number;
+  totalExpenditure: number;
+  netSavings: number;
+}
+
 export interface BudgetAllocation {
   categoryId: number;
   categoryName: string;

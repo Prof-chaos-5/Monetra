@@ -1,16 +1,10 @@
 "use client";
 
+import { formatInr } from "@/lib/simulator";
 import type { AnalyticsSummary } from "@/types/api";
 
 interface SummaryCardsProps {
   summary: AnalyticsSummary | null;
-}
-
-function formatMoney(value: number): string {
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }
 
 export function SummaryCards({ summary }: SummaryCardsProps) {
@@ -20,22 +14,28 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
   const savingsRate = summary?.savingsRatePercent ?? 0;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total Income</p>
-        <p className="mt-2 text-2xl font-semibold text-emerald-700">${formatMoney(income)}</p>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="rounded-lg border border-[#E9E9E7] bg-white p-4">
+        <p className="text-xs font-medium text-[#787774]">Total Income</p>
+        <p className="mt-1.5 text-xl font-semibold text-[#28805B]">{formatInr(income)}</p>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Expenditure</p>
-        <p className="mt-2 text-2xl font-semibold text-rose-700">${formatMoney(expenditure)}</p>
+      <div className="rounded-lg border border-[#E9E9E7] bg-white p-4">
+        <p className="text-xs font-medium text-[#787774]">Total Expenditure</p>
+        <p className="mt-1.5 text-xl font-semibold text-[#37352F]">{formatInr(expenditure)}</p>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Net Savings</p>
-        <p className="mt-2 text-2xl font-semibold text-slate-900">${formatMoney(netSavings)}</p>
+      <div className="rounded-lg border border-[#E9E9E7] bg-white p-4">
+        <p className="text-xs font-medium text-[#787774]">Net Savings</p>
+        <p
+          className={`mt-1.5 text-xl font-semibold ${
+            netSavings < 0 ? "text-rose-600" : "text-[#37352F]"
+          }`}
+        >
+          {formatInr(netSavings)}
+        </p>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Savings Rate</p>
-        <p className="mt-2 text-2xl font-semibold text-slate-900">{savingsRate.toFixed(2)}%</p>
+      <div className="rounded-lg border border-[#E9E9E7] bg-white p-4">
+        <p className="text-xs font-medium text-[#787774]">Savings Rate</p>
+        <p className="mt-1.5 text-xl font-semibold text-[#37352F]">{savingsRate.toFixed(2)}%</p>
       </div>
     </div>
   );

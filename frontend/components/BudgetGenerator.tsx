@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { formatInr } from "@/lib/simulator";
 import type { Budget, BudgetPeriod } from "@/types/api";
 
 interface BudgetGeneratorProps {
@@ -12,8 +13,8 @@ interface BudgetGeneratorProps {
 export function BudgetGenerator({ budgets, onRefresh }: BudgetGeneratorProps) {
   const [period, setPeriod] = useState<BudgetPeriod>("MONTHLY");
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [totalIncome, setTotalIncome] = useState("4000.00");
-  const [minSavings, setMinSavings] = useState("800.00");
+  const [totalIncome, setTotalIncome] = useState("4800.00");
+  const [minSavings, setMinSavings] = useState("1000.00");
   const [consentForAi, setConsentForAi] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -39,14 +40,14 @@ export function BudgetGenerator({ budgets, onRefresh }: BudgetGeneratorProps) {
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="text-base font-semibold text-slate-900">Budget Generator</h2>
+    <div className="rounded-lg border border-[#E9E9E7] bg-white p-5">
+      <h2 className="text-sm font-semibold text-[#37352F]">Budget Generator</h2>
 
       <form onSubmit={handleGenerate} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
         <select
           value={period}
           onChange={(e) => setPeriod(e.target.value as BudgetPeriod)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
         >
           <option value="MONTHLY">MONTHLY</option>
           <option value="WEEKLY">WEEKLY</option>
@@ -57,7 +58,7 @@ export function BudgetGenerator({ budgets, onRefresh }: BudgetGeneratorProps) {
           required
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
         />
 
         <input
@@ -65,24 +66,24 @@ export function BudgetGenerator({ budgets, onRefresh }: BudgetGeneratorProps) {
           step="0.01"
           min="0"
           required
-          placeholder="Total income"
+          placeholder="Total income (₹)"
           value={totalIncome}
           onChange={(e) => setTotalIncome(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
         />
 
         <input
           type="number"
           step="0.01"
           min="0"
-          placeholder="Min savings target"
+          placeholder="Min savings target (₹)"
           value={minSavings}
           onChange={(e) => setMinSavings(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
         />
 
-        <div className="flex items-center justify-between sm:col-span-4">
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-4">
+          <label className="flex items-center gap-2 text-xs text-[#55534E]">
             <input
               type="checkbox"
               checked={consentForAi}
@@ -93,7 +94,7 @@ export function BudgetGenerator({ budgets, onRefresh }: BudgetGeneratorProps) {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-md bg-[#2F2E2A] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#1F1E1B] disabled:opacity-50"
           >
             {loading ? "Generating..." : "Generate Budget"}
           </button>
@@ -101,37 +102,43 @@ export function BudgetGenerator({ budgets, onRefresh }: BudgetGeneratorProps) {
       </form>
 
       {error && (
-        <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
           {error}
         </div>
       )}
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 space-y-3">
         {budgets.length === 0 ? (
-          <p className="text-sm text-slate-500">No budgets generated yet.</p>
+          <p className="text-sm text-[#787774]">No budgets generated yet.</p>
         ) : (
           budgets.map((b) => (
-            <div key={b.id} className="rounded-lg border border-slate-200 p-4">
+            <div key={b.id} className="rounded-lg border border-[#E9E9E7] bg-[#F7F7F5]/60 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm font-medium text-slate-900">
+                <div className="text-sm font-medium text-[#37352F]">
                   {b.period} starting {b.startDate}
                 </div>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                <span
+                  className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                    b.source === "AI"
+                      ? "bg-emerald-50 text-[#28805B]"
+                      : "bg-[#EAEAE6] text-[#55534E]"
+                  }`}
+                >
                   Source: {b.source}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-slate-600">
-                Income: ${b.totalIncome.toFixed(2)} | Savings Target: ${b.savingsTarget.toFixed(2)} |
-                Allocated: ${b.totalAllocated.toFixed(2)}
+              <p className="mt-1 text-xs text-[#787774]">
+                Income: {formatInr(b.totalIncome)} · Savings Target: {formatInr(b.savingsTarget)} ·
+                Allocated: {formatInr(b.totalAllocated)}
               </p>
               {b.allocations.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {b.allocations.map((a) => (
                     <span
                       key={a.categoryId}
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-800"
+                      className="rounded-md border border-[#E9E9E7] bg-white px-2.5 py-1 text-xs text-[#37352F]"
                     >
-                      {a.categoryName}: ${a.amount.toFixed(2)}
+                      {a.categoryName}: {formatInr(a.amount)}
                     </span>
                   ))}
                 </div>

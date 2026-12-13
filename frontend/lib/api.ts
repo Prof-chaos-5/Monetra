@@ -6,6 +6,7 @@ import type {
   Category,
   GenerateBudgetRequest,
   InsightsResponse,
+  MonthlyTrendItem,
   PagedResponse,
   Transaction,
   TransactionRequest,
@@ -118,6 +119,10 @@ export const api = {
 
   getAnalyticsSummary(): Promise<AnalyticsSummary> {
     return request<AnalyticsSummary>("/api/analytics/summary");
+  },
+
+  getAnalyticsTrends(): Promise<MonthlyTrendItem[]> {
+    return request<MonthlyTrendItem[]>("/api/analytics/trends");
   },
 
   listBudgets(): Promise<Budget[]> {

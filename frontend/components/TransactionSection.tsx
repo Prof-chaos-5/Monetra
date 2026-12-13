@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { formatInr } from "@/lib/simulator";
 import type { Category, PagedResponse, Transaction, TransactionType } from "@/types/api";
 
 interface TransactionSectionProps {
@@ -97,37 +98,37 @@ export function TransactionSection({
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700">
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <form
           onSubmit={handleCreateCategory}
-          className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="rounded-lg border border-[#E9E9E7] bg-white p-5"
         >
-          <h2 className="text-base font-semibold text-slate-900">New Category</h2>
-          <div className="mt-4 space-y-3">
+          <h2 className="text-sm font-semibold text-[#37352F]">New Category</h2>
+          <div className="mt-3 space-y-3">
             <input
               type="text"
               required
               placeholder="e.g. Groceries or Salary"
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
             />
             <select
               value={catType}
               onChange={(e) => setCatType(e.target.value as TransactionType)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
             >
               <option value="EXPENSE">EXPENSE</option>
               <option value="INCOME">INCOME</option>
             </select>
             <button
               type="submit"
-              className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+              className="w-full rounded-md bg-[#2F2E2A] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#1F1E1B]"
             >
               Add Category
             </button>
@@ -136,17 +137,17 @@ export function TransactionSection({
 
         <form
           onSubmit={handleCreateTransaction}
-          className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2"
+          className="rounded-lg border border-[#E9E9E7] bg-white p-5 lg:col-span-2"
         >
-          <h2 className="text-base font-semibold text-slate-900">New Transaction</h2>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <h2 className="text-sm font-semibold text-[#37352F]">New Transaction</h2>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <select
               value={txType}
               onChange={(e) => {
                 setTxType(e.target.value as TransactionType);
                 setCategoryId("");
               }}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
             >
               <option value="EXPENSE">EXPENSE</option>
               <option value="INCOME">INCOME</option>
@@ -157,10 +158,10 @@ export function TransactionSection({
               step="0.01"
               min="0.01"
               required
-              placeholder="Amount"
+              placeholder="Amount (₹)"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
             />
 
             <input
@@ -168,13 +169,13 @@ export function TransactionSection({
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
             />
 
             <select
               value={categoryId || String(matchingCategories[0]?.id ?? "")}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
             >
               {matchingCategories.length === 0 ? (
                 <option value="">No {txType} categories</option>
@@ -193,7 +194,7 @@ export function TransactionSection({
               placeholder="Payment method"
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
             />
 
             <input
@@ -201,12 +202,12 @@ export function TransactionSection({
               placeholder="Description (optional)"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1.5 text-sm text-[#37352F] focus:border-[#28805B] focus:bg-white focus:outline-none"
             />
           </div>
 
-          <div className="mt-3 flex items-center justify-between">
-            <label className="flex items-center gap-2 text-sm text-slate-700">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-xs text-[#55534E]">
               <input
                 type="checkbox"
                 checked={fixed}
@@ -217,7 +218,7 @@ export function TransactionSection({
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              className="rounded-md bg-[#2F2E2A] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#1F1E1B] disabled:opacity-50"
             >
               {submitting ? "Saving..." : "Add Transaction"}
             </button>
@@ -225,16 +226,16 @@ export function TransactionSection({
         </form>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-lg border border-[#E9E9E7] bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900">Transactions</h2>
+          <h2 className="text-sm font-semibold text-[#37352F]">Transactions</h2>
           <div className="flex gap-2">
             <select
               value={filterType}
               onChange={(e) =>
                 onFilterChange(e.target.value as TransactionType | "", filterCategoryId)
               }
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+              className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1 text-xs text-[#37352F]"
             >
               <option value="">All types</option>
               <option value="EXPENSE">EXPENSE</option>
@@ -249,7 +250,7 @@ export function TransactionSection({
                   e.target.value ? Number(e.target.value) : ""
                 )
               }
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+              className="rounded-md border border-[#E9E9E7] bg-[#F7F7F5] px-3 py-1 text-xs text-[#37352F]"
             >
               <option value="">All categories</option>
               {categories.map((c) => (
@@ -264,7 +265,7 @@ export function TransactionSection({
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500">
+              <tr className="border-b border-[#E9E9E7] text-xs text-[#787774]">
                 <th className="py-2 pr-4 font-medium">Date</th>
                 <th className="py-2 pr-4 font-medium">Type</th>
                 <th className="py-2 pr-4 font-medium">Category</th>
@@ -277,30 +278,30 @@ export function TransactionSection({
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-center text-slate-500">
+                  <td colSpan={7} className="py-6 text-center text-sm text-[#787774]">
                     No transactions found.
                   </td>
                 </tr>
               ) : (
                 rows.map((tx) => (
-                  <tr key={tx.id} className="border-b border-slate-100">
-                    <td className="py-2 pr-4">{tx.date}</td>
+                  <tr key={tx.id} className="border-b border-[#F1F1EF] hover:bg-[#F7F7F5]">
+                    <td className="py-2 pr-4 text-xs text-[#55534E]">{tx.date}</td>
                     <td className="py-2 pr-4">
                       <span
-                        className={`rounded px-2 py-0.5 text-xs font-medium ${
+                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
                           tx.type === "INCOME"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-rose-50 text-rose-700"
+                            ? "bg-emerald-50 text-[#28805B]"
+                            : "bg-[#F1F1EF] text-[#37352F]"
                         }`}
                       >
                         {tx.type}
                       </span>
                     </td>
-                    <td className="py-2 pr-4">{tx.categoryName}</td>
-                    <td className="py-2 pr-4">{tx.paymentMethod}</td>
-                    <td className="py-2 pr-4 text-slate-600">{tx.description ?? "—"}</td>
-                    <td className="py-2 pr-4 text-right font-medium">
-                      ${tx.amount.toFixed(2)}
+                    <td className="py-2 pr-4 text-sm text-[#37352F]">{tx.categoryName}</td>
+                    <td className="py-2 pr-4 text-xs text-[#55534E]">{tx.paymentMethod}</td>
+                    <td className="py-2 pr-4 text-xs text-[#787774]">{tx.description ?? "—"}</td>
+                    <td className="py-2 pr-4 text-right text-sm font-medium text-[#37352F]">
+                      {formatInr(tx.amount)}
                     </td>
                     <td className="py-2 text-right">
                       <button
@@ -318,7 +319,7 @@ export function TransactionSection({
           </table>
         </div>
 
-        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
+        <div className="mt-4 flex items-center justify-between text-xs text-[#787774]">
           <span>
             Page {currentPage + 1} of {totalPages}
           </span>
@@ -327,7 +328,7 @@ export function TransactionSection({
               type="button"
               disabled={transactionsPage?.first ?? true}
               onClick={() => onPageChange(currentPage - 1)}
-              className="rounded border border-slate-300 px-3 py-1 disabled:opacity-40"
+              className="rounded border border-[#E9E9E7] px-3 py-1 text-[#37352F] hover:bg-[#F7F7F5] disabled:opacity-40"
             >
               Previous
             </button>
@@ -335,7 +336,7 @@ export function TransactionSection({
               type="button"
               disabled={transactionsPage?.last ?? true}
               onClick={() => onPageChange(currentPage + 1)}
-              className="rounded border border-slate-300 px-3 py-1 disabled:opacity-40"
+              className="rounded border border-[#E9E9E7] px-3 py-1 text-[#37352F] hover:bg-[#F7F7F5] disabled:opacity-40"
             >
               Next
             </button>
