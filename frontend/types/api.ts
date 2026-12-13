@@ -105,6 +105,9 @@ export interface AnomalyItem {
   amount: number;
   categoryMonthlyAverage: number;
   ratioToAverage: number;
+  expectedMin: number;
+  expectedMax: number;
+  reason: string;
 }
 
 export interface InsightsResponse {
@@ -113,6 +116,21 @@ export interface InsightsResponse {
   recommendations: string[];
   anomalyExplanations: string[];
   anomalies: AnomalyItem[];
+}
+
+export interface SavingsGoal {
+  id: number;
+  name: string;
+  targetAmount: number;
+  monthlyContribution: number;
+  targetDate: string;
+}
+
+export interface SavingsGoalRequest {
+  name: string;
+  targetAmount: number;
+  monthlyContribution: number;
+  targetDate: string;
 }
 
 export interface ApiErrorBody {

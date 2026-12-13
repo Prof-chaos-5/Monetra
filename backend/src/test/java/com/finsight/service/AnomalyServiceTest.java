@@ -43,37 +43,54 @@ class AnomalyServiceTest {
     }
 
     @Test
-    void flagsTransactionExceedingTwoTimesCategoryMonthlyAverage() {
+    void flagsUnusualSpendingExceedingMedianAndMadThreshold() {
         Category dining = new Category("Dining", TransactionType.EXPENSE);
         ReflectionTestUtils.setField(dining, "id", 1L);
 
-        // 3 months: 100 + 100 + 700 = 900 total -> 300.00 monthly avg -> 2x threshold = 600.00
+        // Sorted: 100, 120, 130, 650 -> median = 125.00, MAD = 15.00, 2x median = 250.00 -> 650 flagged
         Transaction t1 = tx(10L, dining, "100.00", LocalDate.of(2026, 1, 10));
-        Transaction t2 = tx(11L, dining, "100.00", LocalDate.of(2026, 2, 10));
-        Transaction t3 = tx(12L, dining, "700.00", LocalDate.of(2026, 3, 10));
+        Transaction t2 = tx(11L, dining, "120.00", LocalDate.of(2026, 2, 10));
+        Transaction t3 = tx(12L, dining, "130.00", LocalDate.of(2026, 2, 20));
+        Transaction t4 = tx(13L, dining, "650.00", LocalDate.of(2026, 3, 10));
 
         when(transactionRepository.findAll(any(Specification.class), any(Sort.class)))
-                .thenReturn(List.of(t3, t2, t1));
+                .thenReturn(List.of(t4, t3, t2, t1));
 
         List<AnomalyItem> anomalies = anomalyService.detectAnomalies(null, null);
 
         assertThat(anomalies).hasSize(1);
-        assertThat(anomalies.get(0).transactionId()).isEqualTo(12L);
-        assertThat(anomalies.get(0).categoryMonthlyAverage()).isEqualByComparingTo("300.00");
-        assertThat(anomalies.get(0).ratioToAverage()).isEqualByComparingTo("2.33");
+        assertThat(anomalies.get(0).transactionId()).isEqualTo(13L);
+        assertThat(anomalies.get(0).expectedMax()).isEqualByComparingTo("250.00");
+        assertThat(anomalies.get(0).reason()).isNotBlank();
     }
 
     @Test
-    void doesNotFlagTransactionAtExactThreshold() {
+    void returnsEmptyWhenHistoryIsSparseBelowMinimumSampleSize() {
         Category dining = new Category("Dining", TransactionType.EXPENSE);
         ReflectionTestUtils.setField(dining, "id", 1L);
 
-        // 2 months: 100 + 300 = 400 -> avg 200 -> 2x = 400 (300 <= 400, not flagged)
         Transaction t1 = tx(10L, dining, "100.00", LocalDate.of(2026, 1, 10));
-        Transaction t2 = tx(11L, dining, "300.00", LocalDate.of(2026, 2, 10));
+        Transaction t2 = tx(11L, dining, "900.00", LocalDate.of(2026, 2, 10));
 
         when(transactionRepository.findAll(any(Specification.class), any(Sort.class)))
                 .thenReturn(List.of(t2, t1));
+
+        List<AnomalyItem> anomalies = anomalyService.detectAnomalies(null, null);
+
+        assertThat(anomalies).isEmpty();
+    }
+
+    @Test
+    void handlesZeroDispersionWithoutFalsePositives() {
+        Category rent = new Category("Rent", TransactionType.EXPENSE);
+        ReflectionTestUtils.setField(rent, "id", 2L);
+
+        Transaction t1 = tx(20L, rent, "1500.00", LocalDate.of(2026, 1, 1));
+        Transaction t2 = tx(21L, rent, "1500.00", LocalDate.of(2026, 2, 1));
+        Transaction t3 = tx(22L, rent, "1500.00", LocalDate.of(2026, 3, 1));
+
+        when(transactionRepository.findAll(any(Specification.class), any(Sort.class)))
+                .thenReturn(List.of(t3, t2, t1));
 
         List<AnomalyItem> anomalies = anomalyService.detectAnomalies(null, null);
 

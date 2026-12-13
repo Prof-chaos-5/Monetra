@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { AuthForm } from "@/components/AuthForm";
 import { BudgetGenerator } from "@/components/BudgetGenerator";
 import { CategoryChart } from "@/components/CategoryChart";
+import { CsvImportSection } from "@/components/CsvImportSection";
+import { GoalsSection } from "@/components/GoalsSection";
 import { InsightsPanel } from "@/components/InsightsPanel";
 import { SummaryCards } from "@/components/SummaryCards";
 import { TransactionSection } from "@/components/TransactionSection";
@@ -15,15 +17,25 @@ import type {
   Category,
   MonthlyTrendItem,
   PagedResponse,
+  SavingsGoal,
   Transaction,
   TransactionType,
 } from "@/types/api";
 
-type NavSection = "overview" | "transactions" | "budgets" | "simulator" | "insights";
+type NavSection =
+  | "overview"
+  | "transactions"
+  | "import"
+  | "goals"
+  | "budgets"
+  | "simulator"
+  | "insights";
 
 const NAV_ITEMS: { id: NavSection; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "transactions", label: "Transactions" },
+  { id: "import", label: "Import CSV" },
+  { id: "goals", label: "Savings Goals" },
   { id: "budgets", label: "Budgets" },
   { id: "simulator", label: "What-If Simulator" },
   { id: "insights", label: "AI Insights" },
@@ -39,6 +51,7 @@ export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactionsPage, setTransactionsPage] = useState<PagedResponse<Transaction> | null>(null);
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [goals, setGoals] = useState<SavingsGoal[]>([]);
 
   const [page, setPage] = useState(0);
   const [filterType, setFilterType] = useState<TransactionType | "">("");
@@ -48,23 +61,26 @@ export default function HomePage() {
   const loadDashboard = useCallback(async () => {
     setLoadError(null);
     try {
-      const [summaryData, trendsData, categoriesData, txData, budgetsData] = await Promise.all([
-        api.getAnalyticsSummary(),
-        api.getAnalyticsTrends(),
-        api.listCategories(),
-        api.listTransactions({
-          page,
-          size: 10,
-          type: filterType,
-          categoryId: filterCategoryId,
-        }),
-        api.listBudgets(),
-      ]);
+      const [summaryData, trendsData, categoriesData, txData, budgetsData, goalsData] =
+        await Promise.all([
+          api.getAnalyticsSummary(),
+          api.getAnalyticsTrends(),
+          api.listCategories(),
+          api.listTransactions({
+            page,
+            size: 10,
+            type: filterType,
+            categoryId: filterCategoryId,
+          }),
+          api.listBudgets(),
+          api.listSavingsGoals(),
+        ]);
       setSummary(summaryData);
       setTrends(trendsData);
       setCategories(categoriesData);
       setTransactionsPage(txData);
       setBudgets(budgetsData);
+      setGoals(goalsData);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Failed to load workspace");
     }
@@ -200,6 +216,23 @@ export default function HomePage() {
                 setPage(0);
               }}
               onPageChange={setPage}
+              onRefresh={loadDashboard}
+            />
+          )}
+
+          {activeTab === "import" && (
+            <CsvImportSection
+              categories={categories}
+              existingTransactions={transactionsPage?.content ?? []}
+              onRefresh={loadDashboard}
+            />
+          )}
+
+          {activeTab === "goals" && (
+            <GoalsSection
+              goals={goals}
+              summary={summary}
+              monthCount={trends.length}
               onRefresh={loadDashboard}
             />
           )}

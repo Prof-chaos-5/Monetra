@@ -8,6 +8,8 @@ import type {
   InsightsResponse,
   MonthlyTrendItem,
   PagedResponse,
+  SavingsGoal,
+  SavingsGoalRequest,
   Transaction,
   TransactionRequest,
   TransactionType,
@@ -140,6 +142,17 @@ export const api = {
     return request<InsightsResponse>("/api/ai/insights", {
       method: "POST",
       body: JSON.stringify({ consent }),
+    });
+  },
+
+  listSavingsGoals(): Promise<SavingsGoal[]> {
+    return request<SavingsGoal[]>("/api/savings-goals");
+  },
+
+  createSavingsGoal(payload: SavingsGoalRequest): Promise<SavingsGoal> {
+    return request<SavingsGoal>("/api/savings-goals", {
+      method: "POST",
+      body: JSON.stringify(payload),
     });
   },
 };

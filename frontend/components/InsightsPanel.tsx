@@ -1,15 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { formatInr } from "@/lib/simulator";
 import type { InsightsResponse } from "@/types/api";
 
+const DISMISSED_KEY = "monetra_dismissed_anomalies";
+
 export function InsightsPanel() {
   const [consent, setConsent] = useState(false);
   const [insights, setInsights] = useState<InsightsResponse | null>(null);
+  const [dismissedIds, setDismissedIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem(DISMISSED_KEY);
+      if (raw) setDismissedIds(JSON.parse(raw) as number[]);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  function dismissAnomaly(txId: number) {
+    const next = Array.from(new Set([...dismissedIds, txId]));
+    setDismissedIds(next);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
+    }
+  }
 
   async function handleGenerate(e: React.FormEvent) {
     e.preventDefault();
@@ -25,16 +46,19 @@ export function InsightsPanel() {
     }
   }
 
+  const visibleAnomalies =
+    insights?.anomalies.filter((a) => !dismissedIds.includes(a.transactionId)) ?? [];
+
   return (
     <div className="rounded-lg border border-[#E9E9E7] bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-[#37352F]">
-            AI Financial Insights & Anomalies
+            AI Financial Insights & Unusual Spending
           </h2>
           <p className="mt-0.5 text-xs text-[#787774]">
-            Anomalies (&gt;2x category monthly average) are detected deterministically in Java; AI
-            explains flagged items when consented.
+            Flags unusual spending (not fraud detection) using local median/MAD thresholds; AI
+            explains flagged items only when consented.
           </p>
         </div>
         {insights && (
@@ -91,20 +115,32 @@ export function InsightsPanel() {
             </div>
           )}
 
-          {insights.anomalies.length > 0 && (
+          {visibleAnomalies.length > 0 && (
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-[#787774]">
-                Flagged Anomalies (&gt; 2x Monthly Category Average)
+                Unusual Spending Observations (Median/MAD)
               </h3>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {insights.anomalies.map((a) => (
-                  <span
+              <div className="mt-2 space-y-2">
+                {visibleAnomalies.map((a) => (
+                  <div
                     key={a.transactionId}
-                    className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-900"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
                   >
-                    {a.categoryName} ({a.date}): {formatInr(a.amount)} vs avg{" "}
-                    {formatInr(a.categoryMonthlyAverage)} ({a.ratioToAverage}x)
-                  </span>
+                    <div>
+                      <span className="font-semibold">
+                        {a.categoryName} ({a.date}): {formatInr(a.amount)}
+                      </span>{" "}
+                      · Expected range: {formatInr(a.expectedMin)}–{formatInr(a.expectedMax)}
+                      <p className="mt-0.5 text-[11px] text-amber-800">{a.reason}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => dismissAnomaly(a.transactionId)}
+                      className="rounded border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -113,7 +149,7 @@ export function InsightsPanel() {
           {insights.anomalyExplanations.length > 0 && (
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-[#787774]">
-                Anomaly Explanations
+                Explanations
               </h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[#55534E]">
                 {insights.anomalyExplanations.map((exp, idx) => (

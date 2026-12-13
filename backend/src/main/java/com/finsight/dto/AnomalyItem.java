@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Expense transaction flagged deterministically for exceeding the category monthly average threshold.
+ * Expense transaction flagged deterministically as unusual spending (not fraud detection).
  */
 public record AnomalyItem(
         Long transactionId,
@@ -13,5 +13,8 @@ public record AnomalyItem(
         LocalDate date,
         BigDecimal amount,
         BigDecimal categoryMonthlyAverage,
-        BigDecimal ratioToAverage) {
+        BigDecimal ratioToAverage,
+        BigDecimal expectedMin,
+        BigDecimal expectedMax,
+        String reason) {
 }
