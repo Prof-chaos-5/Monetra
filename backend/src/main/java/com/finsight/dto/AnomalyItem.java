@@ -1,0 +1,17 @@
+package com.finsight.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/**
+ * Expense transaction flagged deterministically for exceeding the category monthly average threshold.
+ */
+public record AnomalyItem(
+        Long transactionId,
+        Long categoryId,
+        String categoryName,
+        LocalDate date,
+        BigDecimal amount,
+        BigDecimal categoryMonthlyAverage,
+        BigDecimal ratioToAverage) {
+}

@@ -12,8 +12,11 @@ import com.finsight.exception.BadRequestException;
 import com.finsight.repository.BudgetRepository;
 import com.finsight.repository.CategoryAggregate;
 import com.finsight.repository.CategoryRepository;
+import com.finsight.repository.SavingsGoalRepository;
 import com.finsight.repository.TransactionRepository;
 import com.finsight.service.BudgetPlanCandidate.AllocationCandidate;
+import com.finsight.service.BudgetPromptContext.CategoryInput;
+import com.finsight.service.BudgetPromptContext.SavingsGoalInput;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -22,35 +25,45 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Generates, validates, and persists budgets atomically.
+ * Generates, validates, and persists budgets atomically with guarded AI and deterministic fallback.
  */
 @Service
 public class BudgetService {
 
+    private static final Logger log = LoggerFactory.getLogger(BudgetService.class);
     private static final LocalDate MIN_DATE = LocalDate.of(1900, 1, 1);
     private static final LocalDate MAX_DATE = LocalDate.of(9999, 12, 31);
+    private static final int MAX_AI_ATTEMPTS = 2;
 
     private final BudgetRepository budgetRepository;
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
+    private final SavingsGoalRepository savingsGoalRepository;
     private final DeterministicBudgetPlanner deterministicPlanner;
     private final BudgetValidator budgetValidator;
+    private final AiClient aiClient;
 
     public BudgetService(
             BudgetRepository budgetRepository,
             CategoryRepository categoryRepository,
             TransactionRepository transactionRepository,
+            SavingsGoalRepository savingsGoalRepository,
             DeterministicBudgetPlanner deterministicPlanner,
-            BudgetValidator budgetValidator) {
+            BudgetValidator budgetValidator,
+            AiClient aiClient) {
         this.budgetRepository = budgetRepository;
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
+        this.savingsGoalRepository = savingsGoalRepository;
         this.deterministicPlanner = deterministicPlanner;
         this.budgetValidator = budgetValidator;
+        this.aiClient = aiClient;
     }
 
     @Transactional
@@ -73,13 +86,29 @@ public class BudgetService {
                 .toList();
 
         Map<Long, BigDecimal> historicalExpenses = loadHistoricalExpenseTotals();
-        BudgetPlanCandidate candidate = deterministicPlanner.generate(
-                totalIncome, minSavings, expenseCategories, historicalExpenses);
 
-        BudgetValidator.ValidationResult validation =
-                budgetValidator.validate(candidate, totalIncome, minSavings, categoriesById);
-        if (!validation.valid()) {
-            throw new IllegalStateException("Generated fallback budget failed validation: " + validation.reason());
+        BudgetPlanCandidate candidate = null;
+        BudgetSource source = BudgetSource.FALLBACK;
+
+        if (request.consentForAi() && !expenseCategories.isEmpty()) {
+            BudgetPromptContext context = buildPromptContext(
+                    request, totalIncome, minSavings, expenseCategories, historicalExpenses);
+            candidate = tryAiWithRetry(context, totalIncome, minSavings, categoriesById);
+            if (candidate != null) {
+                source = BudgetSource.AI;
+            }
+        }
+
+        if (candidate == null) {
+            candidate = deterministicPlanner.generate(
+                    totalIncome, minSavings, expenseCategories, historicalExpenses);
+            BudgetValidator.ValidationResult fallbackValidation =
+                    budgetValidator.validate(candidate, totalIncome, minSavings, categoriesById);
+            if (!fallbackValidation.valid()) {
+                throw new IllegalStateException(
+                        "Generated fallback budget failed validation: " + fallbackValidation.reason());
+            }
+            source = BudgetSource.FALLBACK;
         }
 
         Budget budget = new Budget(
@@ -87,7 +116,7 @@ public class BudgetService {
                 request.startDate(),
                 totalIncome,
                 MoneyUtils.normalize(candidate.savingsTarget()),
-                BudgetSource.FALLBACK);
+                source);
 
         for (AllocationCandidate allocation : candidate.allocations()) {
             Category category = categoriesById.get(allocation.categoryId());
@@ -103,6 +132,49 @@ public class BudgetService {
         return budgetRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(BudgetResponse::from)
                 .toList();
+    }
+
+    private BudgetPlanCandidate tryAiWithRetry(
+            BudgetPromptContext context,
+            BigDecimal totalIncome,
+            BigDecimal minSavings,
+            Map<Long, Category> categoriesById) {
+        for (int attempt = 1; attempt <= MAX_AI_ATTEMPTS; attempt++) {
+            try {
+                BudgetPlanCandidate candidate = aiClient.generateBudget(context);
+                BudgetValidator.ValidationResult validation =
+                        budgetValidator.validate(candidate, totalIncome, minSavings, categoriesById);
+                if (validation.valid()) {
+                    return candidate;
+                }
+                log.warn("AI budget failed validation on attempt {}: {}", attempt, validation.reason());
+            } catch (RuntimeException ex) {
+                log.warn("AI budget generation failed on attempt {}: {}", attempt, ex.getMessage());
+            }
+        }
+        return null;
+    }
+
+    private BudgetPromptContext buildPromptContext(
+            GenerateBudgetRequest request,
+            BigDecimal totalIncome,
+            BigDecimal minSavings,
+            List<Category> expenseCategories,
+            Map<Long, BigDecimal> historicalExpenses) {
+        List<CategoryInput> categoryInputs = expenseCategories.stream()
+                .map(c -> new CategoryInput(
+                        c.getId(),
+                        c.getName(),
+                        historicalExpenses.getOrDefault(c.getId(), MoneyUtils.ZERO)))
+                .toList();
+        List<SavingsGoalInput> goalInputs = savingsGoalRepository.findAll().stream()
+                .map(g -> new SavingsGoalInput(
+                        g.getName(),
+                        MoneyUtils.normalize(g.getTargetAmount()),
+                        MoneyUtils.normalize(g.getMonthlyContribution())))
+                .toList();
+        return new BudgetPromptContext(
+                request.period(), totalIncome, minSavings, categoryInputs, goalInputs);
     }
 
     private Map<Long, BigDecimal> loadHistoricalExpenseTotals() {
