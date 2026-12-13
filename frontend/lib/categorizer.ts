@@ -58,8 +58,23 @@ export function suggestCategory(
   description: string,
   txType: TransactionType,
   categories: Category[],
-  learnedRules: CategorizationRule[]
+  learnedRules: CategorizationRule[],
+  csvCategory: string | null = null
 ): CategorizationSuggestion {
+  if (csvCategory) {
+    const csvLower = csvCategory.trim().toLowerCase();
+    const directMatch = categories.find(
+      (c) => c.type === txType && c.name.trim().toLowerCase() === csvLower
+    );
+    if (directMatch) {
+      return {
+        categoryId: directMatch.id,
+        categoryName: directMatch.name,
+        reason: `CSV category column ("${csvCategory}")`,
+      };
+    }
+  }
+
   const normalized = normalizeMerchantKey(description);
   if (!normalized) {
     return { categoryId: null, categoryName: "Uncategorized", reason: "No description provided" };

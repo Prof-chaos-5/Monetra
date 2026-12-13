@@ -8,7 +8,12 @@ import {
   suggestCategory,
   type CategorizationRule,
 } from "@/lib/categorizer";
-import { mapCsvRows, parseCsvMatrix, type CsvColumnMapping } from "@/lib/csvImport";
+import {
+  detectCsvColumnMapping,
+  mapCsvRows,
+  parseCsvMatrix,
+  type CsvColumnMapping,
+} from "@/lib/csvImport";
 import { formatInr } from "@/lib/simulator";
 import type { Category, Transaction } from "@/types/api";
 
@@ -29,9 +34,10 @@ export function CsvImportSection({
   const [descCol, setDescCol] = useState(1);
   const [amountMode, setAmountMode] = useState<"single" | "split">("single");
   const [amountCol, setAmountCol] = useState(2);
-  const [debitCol, setDebitCol] = useState(2);
-  const [creditCol, setCreditCol] = useState(3);
+  const [debitCol, setDebitCol] = useState(3);
+  const [creditCol, setCreditCol] = useState(2);
   const [refCol, setRefCol] = useState<string>("");
+  const [catCol, setCatCol] = useState<string>("");
 
   const [learnedRules, setLearnedRules] = useState<CategorizationRule[]>(() => loadLearnedRules());
   const [categoryOverrides, setCategoryOverrides] = useState<Record<number, number | null>>({});
@@ -54,6 +60,21 @@ export function CsvImportSection({
       const text = typeof reader.result === "string" ? reader.result : "";
       const matrix = parseCsvMatrix(text);
       setRawMatrix(matrix);
+      if (matrix.length > 0 && hasHeader) {
+        const detected = detectCsvColumnMapping(matrix[0]);
+        setDateCol(detected.dateCol);
+        setDescCol(detected.descriptionCol);
+        setAmountMode(detected.amountMode);
+        if (detected.amountCol !== null) setAmountCol(detected.amountCol);
+        if (detected.debitCol !== null) setDebitCol(detected.debitCol);
+        if (detected.creditCol !== null) setCreditCol(detected.creditCol);
+        setRefCol(detected.referenceCol !== null ? String(detected.referenceCol) : "");
+        setCatCol(
+          detected.categoryCol !== undefined && detected.categoryCol !== null
+            ? String(detected.categoryCol)
+            : ""
+        );
+      }
     };
     reader.readAsText(file);
   }
@@ -77,8 +98,9 @@ export function CsvImportSection({
       debitCol: amountMode === "split" ? debitCol : null,
       creditCol: amountMode === "split" ? creditCol : null,
       referenceCol: refCol !== "" ? Number(refCol) : null,
+      categoryCol: catCol !== "" ? Number(catCol) : null,
     }),
-    [dateCol, descCol, amountMode, amountCol, debitCol, creditCol, refCol]
+    [dateCol, descCol, amountMode, amountCol, debitCol, creditCol, refCol, catCol]
   );
 
   const previewRows = useMemo(() => {
@@ -87,7 +109,13 @@ export function CsvImportSection({
       if (row.error) {
         return { ...row, categoryId: null, categoryName: "—", reason: row.error };
       }
-      const suggestion = suggestCategory(row.description, row.type, categories, learnedRules);
+      const suggestion = suggestCategory(
+        row.description,
+        row.type,
+        categories,
+        learnedRules,
+        row.csvCategory
+      );
       const overrideId = categoryOverrides[row.rowIndex];
       const chosenId = overrideId !== undefined ? overrideId : suggestion.categoryId;
       const chosenCat = chosenId ? categories.find((c) => c.id === chosenId) : null;
@@ -308,6 +336,22 @@ export function CsvImportSection({
               <select
                 value={refCol}
                 onChange={(e) => setRefCol(e.target.value)}
+                className="mt-1 w-full rounded border border-[#E9E9E7] bg-[#F7F7F5] px-2 py-1"
+              >
+                <option value="">None</option>
+                {headers.map((h, i) => (
+                  <option key={i} value={i}>
+                    {h || `Col ${i + 1}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <span className="block text-[#787774]">Category (opt.)</span>
+              <select
+                value={catCol}
+                onChange={(e) => setCatCol(e.target.value)}
                 className="mt-1 w-full rounded border border-[#E9E9E7] bg-[#F7F7F5] px-2 py-1"
               >
                 <option value="">None</option>

@@ -8,6 +8,40 @@ export interface CsvColumnMapping {
   debitCol: number | null;
   creditCol: number | null;
   referenceCol: number | null;
+  categoryCol?: number | null;
+}
+
+export interface DetectedCsvMapping extends CsvColumnMapping {
+  amountMode: "single" | "split";
+}
+
+export function detectCsvColumnMapping(headers: string[]): DetectedCsvMapping {
+  const lower = headers.map((h) => h.trim().toLowerCase());
+  const findCol = (names: string[]): number | null => {
+    const idx = lower.findIndex((h) => names.some((n) => h === n || h.includes(n)));
+    return idx >= 0 ? idx : null;
+  };
+
+  const dateCol = findCol(["date", "txn_date", "transaction date"]) ?? 0;
+  const descriptionCol =
+    findCol(["description", "merchant", "narration", "particulars", "memo"]) ?? 1;
+  const creditCol = findCol(["credit", "deposit"]);
+  const debitCol = findCol(["debit", "withdrawal"]);
+  const amountCol = findCol(["amount"]);
+  const referenceCol = findCol(["reference", "ref", "txn id", "utr"]);
+  const categoryCol = findCol(["category"]);
+
+  const useSplit = creditCol !== null && debitCol !== null;
+  return {
+    dateCol,
+    descriptionCol,
+    amountMode: useSplit ? "split" : "single",
+    amountCol: useSplit ? null : (amountCol ?? 2),
+    debitCol: useSplit ? debitCol : null,
+    creditCol: useSplit ? creditCol : null,
+    referenceCol,
+    categoryCol,
+  };
 }
 
 export interface ParsedCsvRow {
@@ -18,6 +52,7 @@ export interface ParsedCsvRow {
   amountPaise: number;
   type: TransactionType;
   reference: string | null;
+  csvCategory: string | null;
   fingerprint: string;
   suspectedDuplicate: boolean;
   error: string | null;
@@ -128,10 +163,14 @@ export function mapCsvRows(
     const description = (cols[mapping.descriptionCol] ?? "").trim();
     const reference =
       mapping.referenceCol !== null ? (cols[mapping.referenceCol] ?? "").trim() || null : null;
+    const csvCategory =
+      mapping.categoryCol !== undefined && mapping.categoryCol !== null
+        ? (cols[mapping.categoryCol] ?? "").trim() || null
+        : null;
 
     const date = normalizeCsvDate(rawDate);
     if (!date) {
-      return invalidRow(rowIndex, rawDate, description, reference, `Invalid date "${rawDate}"`);
+      return invalidRow(rowIndex, rawDate, description, reference, csvCategory, `Invalid date "${rawDate}"`);
     }
 
     let signedAmount: number | null = null;
@@ -145,14 +184,14 @@ export function mapCsvRows(
     }
 
     if (signedAmount === null || signedAmount === 0) {
-      return invalidRow(rowIndex, date, description, reference, "Missing or zero amount");
+      return invalidRow(rowIndex, date, description, reference, csvCategory, "Missing or zero amount");
     }
 
     const type: TransactionType = signedAmount > 0 ? "INCOME" : "EXPENSE";
     const absAmount = Math.abs(signedAmount);
     const amountPaise = toPaise(absAmount);
     if (amountPaise <= 0) {
-      return invalidRow(rowIndex, date, description, reference, "Amount must be > 0");
+      return invalidRow(rowIndex, date, description, reference, csvCategory, "Amount must be > 0");
     }
 
     const fingerprint = buildFingerprint(date, amountPaise, type, description);
@@ -170,6 +209,7 @@ export function mapCsvRows(
       amountPaise,
       type,
       reference,
+      csvCategory,
       fingerprint,
       suspectedDuplicate: isRefDup || isFpDup,
       error: null,
@@ -182,6 +222,7 @@ function invalidRow(
   date: string,
   description: string,
   reference: string | null,
+  csvCategory: string | null,
   error: string
 ): ParsedCsvRow {
   return {
@@ -192,6 +233,7 @@ function invalidRow(
     amountPaise: 0,
     type: "EXPENSE",
     reference,
+    csvCategory,
     fingerprint: "",
     suspectedDuplicate: false,
     error,

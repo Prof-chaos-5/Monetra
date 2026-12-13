@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { suggestCategory } from "./categorizer";
-import { mapCsvRows, parseCsvMatrix } from "./csvImport";
+import { detectCsvColumnMapping, mapCsvRows, parseCsvMatrix } from "./csvImport";
 import type { Category, Transaction } from "@/types/api";
 
 const CATEGORIES: Category[] = [
@@ -54,6 +54,27 @@ describe("CSV Parser & Duplicate Detection", () => {
 
     expect(mapped[0].suspectedDuplicate).toBe(true);
     expect(mapped[1].error).toContain("Invalid date");
+  });
+
+  it("auto-detects date, description, credit, debit, balance, category headers", () => {
+    const csv = `date,description,credit,debit,balance,category
+2026-03-01,Monthly Paycheck,50000,,150000,Salary
+2026-03-02,Supermarket,,1200,148800,Groceries`;
+
+    const matrix = parseCsvMatrix(csv);
+    const detected = detectCsvColumnMapping(matrix[0]);
+    expect(detected.amountMode).toBe("split");
+    expect(detected.creditCol).toBe(2);
+    expect(detected.debitCol).toBe(3);
+    expect(detected.categoryCol).toBe(5);
+
+    const mapped = mapCsvRows(matrix.slice(1), detected, []);
+    expect(mapped[0].type).toBe("INCOME");
+    expect(mapped[0].amount).toBe(50000);
+    expect(mapped[0].csvCategory).toBe("Salary");
+    expect(mapped[1].type).toBe("EXPENSE");
+    expect(mapped[1].amount).toBe(1200);
+    expect(suggestCategory(mapped[1].description, mapped[1].type, CATEGORIES, [], mapped[1].csvCategory).categoryId).toBe(2);
   });
 });
 
